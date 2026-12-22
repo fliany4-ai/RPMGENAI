@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Learning Lesson Plan Generator</title>
+
+  <!-- Google Fonts: Inter & Amiri (for crisp Arabic RTL rendering) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            arabic: ['Amiri', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- html2pdf.js CDN for real A4 PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- docx CDN for real Microsoft Word (.docx) export -->
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-arabic, [dir="rtl"] {
+      font-family: 'Amiri', serif;
+      line-height: 1.9;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+
+    /* A4 Preview Document Styling */
+    .a4-document {
+      background: #ffffff;
+      color: #0f172a;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 18mm 20mm;
+      box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.18);
+      border-radius: 0.75rem;
+      font-size: 11pt;
+      line-height: 1.55;
+    }
+    .a4-document h1 {
+      font-size: 15pt;
+      font-weight: 800;
+      text-align: center;
+      color: #064e3b;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .a4-document .doc-subtitle {
+      text-align: center;
+      font-size: 10pt;
+      color: #475569;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2.5px solid #065f46;
+    }
+    .a4-document h2 {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: #065f46;
+      background-color: #ecfdf5;
+      border-left: 4px solid #059669;
+      padding: 5px 10px;
+      margin-top: 16px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .a4-document h3 {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .a4-document p {
+      margin-bottom: 6px;
+      text-align: justify;
+    }
+    .a4-document ul, .a4-document ol {
+      margin-left: 20px;
+      margin-bottom: 8px;
+    }
+    .a4-document ul { list-style-type: disc; }
+    .a4-document ol { list-style-type: decimal; }
+    .a4-document li { margin-bottom: 3px; }
+    .a4-document table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .a4-document table.info-table td {
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      font-size: 10.5pt;
+    }
+    .a4-document table.info-table td.label-col {
+      width: 32%;
+      font-weight: 600;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .a4-document table.signature-table {
+      margin-top: 24px;
+      border: none;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .a4-document table.signature-table td {
+      width: 50%;
+      text-align: center;
+      border: none;
+      padding: 6px 12px;
+      vertical-align: top;
+    }
+    .a4-document .arabic-block {
+      direction: rtl;
+      text-align: right;
+      font-family: 'Amiri', serif;
+      font-size: 15pt;
+      line-height: 2;
+      background-color: #f8fafc;
+      border-right: 3px solid #059669;
+      padding: 8px 14px;
+      margin: 8px 0;
+      border-radius: 6px;
+    }
+    .a4-document.editing-active {
+      outline: 2px dashed #10b981;
+      outline-offset: 6px;
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.12);
+    }
+
+    /* Responsive A4 scaling on small screens */
+    @media (max-width: 640px) {
+      .a4-document {
+        padding: 16px 14px;
+        font-size: 10pt;
+      }
+      .a4-document h1 { font-size: 13pt; }
+      .a4-document h2 { font-size: 10.5pt; }
+    }
+
+    /* Print fallback */
+    @media print {
+      body { background: #fff !important; }
+      header, .no-print, #formView, #toastContainer, #resetModal, #loadingOverlay { display: none !important; }
+      #previewView { display: block !important; padding: 0 !important; }
+      .a4-document { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 shrink-0">
+          <i data-lucide="book-open-check" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+            Deep Learning Lesson Plan Generator
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+            Help teachers create Deep Learning Lesson Plans easily, systematically, and creatively with the help of AI.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Theme Toggle Button -->
+        <button id="themeToggle" type="button" title="Toggle Light / Dark Theme"
+          class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== FORM VIEW ==================== -->
+    <section id="formView" class="space-y-6">
+
+      <!-- Step Progress Indicator -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            Form Completion Progress
+          </span>
+          <span id="stepProgressText" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Section 1 of 6 (A. Identity)
+          </span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-3">
+          <div id="stepProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300" style="width: 16.66%;"></div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="stepNav">
+          <button type="button" data-step="0" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-emerald-600 text-white shadow-sm">
+            <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0">A</span>
+            <span class="truncate">Identity</span>
+          </button>
+          <button type="button" data-step="1" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <span class="w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0">B</span>
+            <span class="truncate">Al-Jannah</span>
+          </button>
+          <button type="button" data-step="2" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <span class="w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0">C</span>
+            <span class="truncate">Identification</span>
+          </button>
+          <button type="button" data-step="3" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <span class="w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0">D</span>
+            <span class="truncate">Design</span>
+          </button>
+          <button type="button" data-step="4" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <span class="w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0">E</span>
+            <span class="truncate">Experiences</span>
+          </button>
+          <button type="button" data-step="5" class="step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <span class="w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0">F</span>
+            <span class="truncate">Assessment</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FORM -->
+      <form id="rpmForm" novalidate>
+
+        <!-- ===== SECTION A: IDENTITY ===== -->
+        <div class="form-step bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5" data-step="0">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">A</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">A. IDENTITY</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Fill in basic information about the teacher, school, and subject. Fields marked with (*) are required.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div>
+              <label for="namaGuru" class="block text-sm font-semibold mb-1.5">Teacher Name <span class="text-rose-500">*</span></label>
+              <input id="namaGuru" type="text" required placeholder="e.g., Budi Santoso, S.Pd."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+            <div>
+              <label for="namaSekolah" class="block text-sm font-semibold mb-1.5">School Name <span class="text-rose-500">*</span></label>
+              <input id="namaSekolah" type="text" required placeholder="e.g., Al-Jannah School"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+            <div>
+              <label for="unitMengajar" class="block text-sm font-semibold mb-1.5">Teaching Unit</label>
+              <select id="unitMengajar"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition">
+                <option value="SD / Elementary">SD / Elementary</option>
+                <option value="SMP / Junior High">SMP / Junior High</option>
+                <option value="SMA / Senior High">SMA / Senior High</option>
+              </select>
+            </div>
+            <div>
+              <label for="fase" class="block text-sm font-semibold mb-1.5">Phase</label>
+              <select id="fase"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition">
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+                <option value="E">E</option>
+                <option value="F">F</option>
+              </select>
+            </div>
+            <div>
+              <label for="kelas" class="block text-sm font-semibold mb-1.5">Grade</label>
+              <select id="kelas"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition">
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+            </div>
+            <div>
+              <label for="mataPelajaran" class="block text-sm font-semibold mb-1.5">Subject <span class="text-rose-500">*</span></label>
+              <input id="mataPelajaran" type="text" required placeholder="e.g., Science / Mathematics / English"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+            <div>
+              <label for="alokasiWaktu" class="block text-sm font-semibold mb-1.5">Time Allocation</label>
+              <input id="alokasiWaktu" type="text" placeholder="e.g., 2 x 40 minutes (1 Meeting)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+            <div>
+              <label for="namaKepsek" class="block text-sm font-semibold mb-1.5">Principal Name</label>
+              <input id="namaKepsek" type="text" placeholder="e.g., Dr. Ahmad Fauzi, M.Pd."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== SECTION B: AL-JANNAH CHARACTERISTICS ===== -->
+        <div class="form-step hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-6" data-step="1">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">B</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">B. AL-JANNAH CHARACTERISTICS</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">School Vision and Mission are displayed automatically. Add Islamic Integration and select IAS Characters.</p>
+            </div>
+          </div>
+
+          <!-- Vision & Mission Readonly Card -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 p-4">
+              <div class="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-sm mb-2">
+                <i data-lucide="compass" class="w-4 h-4"></i> School Vision
+              </div>
+              <p class="text-sm text-emerald-900 dark:text-emerald-100 font-medium italic">
+                "Realizing leaders with Islamic character, a love for nature, and excellence in science."
+              </p>
+            </div>
+            <div class="rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 p-4">
+              <div class="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-bold text-sm mb-2">
+                <i data-lucide="target" class="w-4 h-4"></i> School Mission
+              </div>
+              <ol class="text-xs sm:text-sm text-teal-900 dark:text-teal-100 list-decimal list-inside space-y-1">
+                <li>Make the Al-Qur'an and As-Sunnah the primary guidance in every learning process.</li>
+                <li>Cultivate Islamic, nature-loving, and scientific character reflected in the daily behavior of students, teachers, and the entire Al-Jannah school community.</li>
+                <li>Utilize nature as a source of learning.</li>
+                <li>Instill leadership attitudes and skills across various activities.</li>
+                <li>Develop science and technological creativity to improve the quality of life.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Islamic Integration -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label for="integrasiKeislaman" class="block text-sm font-semibold">Islamic Integration</label>
+              <button type="button" id="toggleArabicDir" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                <i data-lucide="align-right" class="w-3.5 h-3.5"></i>
+                <span id="arabicDirLabel">Text Direction: Auto (LTR/RTL)</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              Enter Quranic verses, hadiths, Islamic values, or connections between the lesson topic and Islamic teachings. Arabic script can also be entered.
+            </p>
+            <textarea id="integrasiKeislaman" rows="4" dir="auto"
+              placeholder="e.g., QS. Al-Alaq: 1-5 on the command to read and seek knowledge, or enter Arabic text here..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+          </div>
+
+          <!-- IAS Character -->
+          <div>
+            <label class="block text-sm font-semibold mb-1">IAS Character (Select one or more)</label>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Check the characters to be integrated into the learning activities.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Islam -->
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5">
+                <div class="font-bold text-xs uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Islam</div>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Islam: Firm in Faith (Teguh Berakidah)" class="w-4 h-4 rounded accent-emerald-600" /> Firm in Faith (Teguh Berakidah)</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Islam: Obedient in Worship (Taat Beribadah)" class="w-4 h-4 rounded accent-emerald-600" /> Obedient in Worship (Taat Beribadah)</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Islam: Noble Character (Berakhlak Mulia)" class="w-4 h-4 rounded accent-emerald-600" /> Noble Character (Berakhlak Mulia)</label>
+              </div>
+              <!-- Nature -->
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5">
+                <div class="font-bold text-xs uppercase tracking-wider text-teal-700 dark:text-teal-400">Nature</div>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Nature: Disciplined" class="w-4 h-4 rounded accent-emerald-600" /> Disciplined</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Nature: Independent" class="w-4 h-4 rounded accent-emerald-600" /> Independent</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Nature: Responsible" class="w-4 h-4 rounded accent-emerald-600" /> Responsible</label>
+              </div>
+              <!-- Science -->
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5">
+                <div class="font-bold text-xs uppercase tracking-wider text-cyan-700 dark:text-cyan-400">Science</div>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Science: Critical" class="w-4 h-4 rounded accent-emerald-600" /> Critical</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Science: Analytical" class="w-4 h-4 rounded accent-emerald-600" /> Analytical</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Science: Communicative" class="w-4 h-4 rounded accent-emerald-600" /> Communicative</label>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer"><input type="checkbox" name="karakterIAS" value="Science: Creative" class="w-4 h-4 rounded accent-emerald-600" /> Creative</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== SECTION C: IDENTIFICATION ===== -->
+        <div class="form-step hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5" data-step="2">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">C</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">C. IDENTIFICATION</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Describe student characteristics, the subject, and select Graduate Profile Dimensions.</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="identifikasiMurid" class="block text-sm font-semibold mb-1.5">1. Students</label>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Describe students' characteristics, conditions, needs, prior knowledge, interests, and backgrounds.</p>
+            <textarea id="identifikasiMurid" rows="3" placeholder="e.g., Grade 5 students are highly curious and enjoy learning through hands-on outdoor observation..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+          </div>
+
+          <div>
+            <label for="identifikasiMapel" class="block text-sm font-semibold mb-1.5">2. Subject</label>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Describe the characteristics of the subject covering three aspects: <strong>Understanding</strong>, <strong>Application</strong>, and <strong>Character</strong>.</p>
+            <textarea id="identifikasiMapel" rows="4" placeholder="Understanding: ...&#10;Application: ...&#10;Character: ..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-2">3. Graduate Profile Dimensions (Select one or more)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Faith and Piety towards God Almighty" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Faith and Piety towards God Almighty</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Critical Reasoning" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Critical Reasoning</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Collaboration" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Collaboration</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Health" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Health</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Citizenship" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Citizenship</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Creativity" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Creativity</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Independence" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Independence</span></label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition"><input type="checkbox" name="dimensiProfil" value="Communication" class="w-4 h-4 mt-0.5 rounded accent-emerald-600 shrink-0" /> <span>Communication</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== SECTION D: LEARNING DESIGN ===== -->
+        <div class="form-step hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5" data-step="3">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">D</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">D. LEARNING DESIGN</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Plan learning outcomes, objectives, Deep Learning principles, strategies, and the learning environment.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="capaianPembelajaran" class="block text-sm font-semibold mb-1.5">1. Learning Outcomes</label>
+              <textarea id="capaianPembelajaran" rows="3" placeholder="Enter the curriculum Learning Outcomes..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="lintasDisiplin" class="block text-sm font-semibold mb-1.5">2. Cross-Disciplinary Integration</label>
+              <textarea id="lintasDisiplin" rows="3" placeholder="e.g., Science for ecosystems, English for observation reports..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="tujuanPembelajaran" class="block text-sm font-semibold mb-1.5">3. Learning Objectives</label>
+              <textarea id="tujuanPembelajaran" rows="3" placeholder="Students will be able to analyze..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="topikPembelajaran" class="block text-sm font-semibold mb-1.5">4. Learning Topic</label>
+              <input id="topikPembelajaran" type="text" placeholder="e.g., The Water Cycle and Environmental Conservation"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            </div>
+          </div>
+
+          <!-- Deep Learning Principles -->
+          <div>
+            <label class="block text-sm font-semibold mb-2">5. Deep Learning Principles</label>
+            <div class="flex flex-wrap gap-3">
+              <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition">
+                <input type="checkbox" name="prinsipDL" value="Mindful" class="w-4 h-4 rounded accent-emerald-600" /> Mindful
+              </label>
+              <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition">
+                <input type="checkbox" name="prinsipDL" value="Meaningful" class="w-4 h-4 rounded accent-emerald-600" /> Meaningful
+              </label>
+              <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer hover:border-emerald-400 transition">
+                <input type="checkbox" name="prinsipDL" value="Joyful" class="w-4 h-4 rounded accent-emerald-600" /> Joyful
+              </label>
+            </div>
+          </div>
+
+          <!-- Learning Strategies -->
+          <div>
+            <label class="block text-sm font-semibold mb-2">6. Learning Strategies</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Inquiry Learning" class="w-4 h-4 rounded accent-emerald-600" /> Inquiry Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Discovery Learning" class="w-4 h-4 rounded accent-emerald-600" /> Discovery Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Contextual Learning" class="w-4 h-4 rounded accent-emerald-600" /> Contextual Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Cooperative Learning" class="w-4 h-4 rounded accent-emerald-600" /> Cooperative Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Problem-Based Learning" class="w-4 h-4 rounded accent-emerald-600" /> Problem-Based Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Project-Based Learning" class="w-4 h-4 rounded accent-emerald-600" /> Project-Based Learning</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" name="strategi" value="Discussion" class="w-4 h-4 rounded accent-emerald-600" /> Discussion</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm cursor-pointer"><input type="checkbox" id="strategiLainnyaCheck" name="strategi" value="Other" class="w-4 h-4 rounded accent-emerald-600" /> Other</label>
+            </div>
+            <div id="strategiLainnyaWrap" class="hidden mt-3">
+              <input id="strategiLainnyaText" type="text" placeholder="Enter another learning strategy..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-400 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label for="kemitraan" class="block text-sm font-semibold mb-1.5">7. Learning Partnerships</label>
+              <textarea id="kemitraan" rows="3" placeholder="Parents, community members, practitioners..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="lingkungan" class="block text-sm font-semibold mb-1.5">8. Learning Environment</label>
+              <textarea id="lingkungan" rows="3" placeholder="Classroom, school garden, science lab..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="digital" class="block text-sm font-semibold mb-1.5">9. Digital Utilization</label>
+              <textarea id="digital" rows="3" placeholder="Educational videos, Quizizz, Canva, simulations..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== SECTION E: LEARNING EXPERIENCES ===== -->
+        <div class="form-step hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5" data-step="4">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">E</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">E. LEARNING EXPERIENCES</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Outline the Opening, Core (Understanding, Applying, Reflecting), and Closing activities.</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="kegiatanAwal" class="block text-sm font-semibold mb-1.5">1. Opening Activity</label>
+            <textarea id="kegiatanAwal" rows="3" placeholder="Greeting, prayer, apperception, trigger questions, stating objectives..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-4">
+            <div class="text-sm font-bold text-emerald-800 dark:text-emerald-300">2. Core Activity</div>
+            <div>
+              <label for="intiMemahami" class="block text-sm font-semibold mb-1.5">A. Understanding</label>
+              <textarea id="intiMemahami" rows="3" placeholder="Concept exploration, observation, and comprehension discussions..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="intiMengaplikasikan" class="block text-sm font-semibold mb-1.5">B. Applying</label>
+              <textarea id="intiMengaplikasikan" rows="3" placeholder="Hands-on practice, experiments, projects, real-world problem solving..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="intiMerefleksi" class="block text-sm font-semibold mb-1.5">C. Reflecting</label>
+              <textarea id="intiMerefleksi" rows="3" placeholder="Self-reflection, presenting findings, evaluating understanding & values..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label for="kegiatanPenutup" class="block text-sm font-semibold mb-1.5">3. Closing Activity</label>
+            <textarea id="kegiatanPenutup" rows="3" placeholder="Joint summary, feedback, follow-up, closing prayer and greeting..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+          </div>
+        </div>
+
+        <!-- ===== SECTION F: LEARNING ASSESSMENT ===== -->
+        <div class="form-step hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5" data-step="5">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">F</div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">F. LEARNING ASSESSMENT</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Specify the techniques, methods, instruments, or forms of assessment to be used.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label for="asesmenAwal" class="block text-sm font-semibold mb-1.5">1. Initial Assessment</label>
+              <textarea id="asesmenAwal" rows="4" placeholder="e.g., Diagnostic Q&A, short quiz..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="asesmenProses" class="block text-sm font-semibold mb-1.5">2. Process Assessment</label>
+              <textarea id="asesmenProses" rows="4" placeholder="e.g., IAS character observation, discussion & project rubric..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+            <div>
+              <label for="asesmenAkhir" class="block text-sm font-semibold mb-1.5">3. Final Assessment</label>
+              <textarea id="asesmenAkhir" rows="4" placeholder="e.g., Written essay test, product/presentation assessment..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== FORM ACTION BAR ===== -->
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center gap-2">
+            <button type="button" id="prevBtn" disabled
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Previous
+            </button>
+            <button type="button" id="nextBtn"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white text-sm font-semibold transition">
+              Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="resetTriggerBtn"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Form
+            </button>
+            <button type="button" id="generateBtn"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              GENERATE LESSON PLAN WITH AI
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== PREVIEW VIEW ==================== -->
+    <section id="previewView" class="hidden space-y-5">
+      <!-- Toolbar -->
+      <div class="no-print bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky top-[76px] z-20">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="backToFormBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Form
+          </button>
+          <button type="button" id="toggleEditBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-sm font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span id="toggleEditLabel">Edit Lesson Plan</span>
+          </button>
+          <button type="button" id="regenerateBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Regenerate
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="downloadPdfBtn"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Download PDF
+          </button>
+          <button type="button" id="downloadDocxBtn"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i> Download Word (.docx)
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 Document Container -->
+      <div class="overflow-x-auto pb-8">
+        <article id="rpmDocument" class="a4-document" contenteditable="false">
+          <!-- AI Generated Content Renders Here -->
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="no-print border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    Deep Learning Lesson Plan Generator &bull; AI-Powered Planning Assistant for Teachers
+  </footer>
+
+  <!-- ==================== LOADING OVERLAY ==================== -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+        <svg class="animate-spin w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">AI is Generating Your Lesson Plan...</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Please wait a moment. The system is integrating your identity details, Al-Jannah characteristics, Deep Learning principles, and learning experiences.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRMATION MODAL ==================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Reset All Form Fields?</h3>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">
+        All information you have entered and selected will be cleared. This action cannot be undone.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="cancelResetBtn" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Cancel
+        </button>
+        <button type="button" id="confirmResetBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">
+          Yes, Clear All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // ----- State & Constants -----
+    const STEP_NAMES = [
+      'A. Identity',
+      'B. Al-Jannah Characteristics',
+      'C. Identification',
+      'D. Learning Design',
+      'E. Learning Experiences',
+      'F. Learning Assessment'
+    ];
+    let currentStep = 0;
+    let isEditing = false;
+
+    // DOM Elements
+    const htmlEl = document.documentElement;
+    const formView = document.getElementById('formView');
+    const previewView = document.getElementById('previewView');
+    const rpmForm = document.getElementById('rpmForm');
+    const rpmDocument = document.getElementById('rpmDocument');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const resetModal = document.getElementById('resetModal');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const stepProgressText = document.getElementById('stepProgressText');
+    const stepProgressBar = document.getElementById('stepProgressBar');
+    const stepTabs = document.querySelectorAll('.step-tab');
+    const formSteps = document.querySelectorAll('.form-step');
+
+    // ----- Toast Notification Helper (Never use alert/confirm) -----
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        info: 'bg-slate-800 dark:bg-slate-700 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'x-circle',
+        warning: 'alert-circle',
+        info: 'info'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0 mt-0.5"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // ----- Dark / Light Mode Toggle -----
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      htmlEl.classList.toggle('dark');
+      const isDark = htmlEl.classList.contains('dark');
+      localStorage.setItem('rpm_theme', isDark ? 'dark' : 'light');
+    });
+    if (localStorage.getItem('rpm_theme') === 'dark') {
+      htmlEl.classList.add('dark');
+    }
+
+    // ----- Step Navigation Logic -----
+    function goToStep(index) {
+      if (index < 0 || index >= formSteps.length) return;
+      currentStep = index;
+
+      formSteps.forEach((step, idx) => {
+        step.classList.toggle('hidden', idx !== currentStep);
+      });
+
+      stepTabs.forEach((tab, idx) => {
+        const badge = tab.querySelector('span:first-child');
+        if (idx === currentStep) {
+          tab.className = 'step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-emerald-600 text-white shadow-sm';
+          if (badge) badge.className = 'w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0';
+        } else {
+          tab.className = 'step-tab flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+          if (badge) badge.className = 'w-5 h-5 rounded-full bg-slate-300/60 dark:bg-slate-700 flex items-center justify-center text-[11px] shrink-0';
+        }
+      });
+
+      stepProgressText.textContent = `Section ${currentStep + 1} of 6 (${STEP_NAMES[currentStep]})`;
+      stepProgressBar.style.width = `${((currentStep + 1) / 6) * 100}%`;
+
+      prevBtn.disabled = currentStep === 0;
+      nextBtn.disabled = currentStep === formSteps.length - 1;
+      nextBtn.classList.toggle('opacity-40', currentStep === formSteps.length - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    stepTabs.forEach(tab => {
+      tab.addEventListener('click', () => goToStep(Number(tab.dataset.step)));
+    });
+    prevBtn.addEventListener('click', () => goToStep(currentStep - 1));
+    nextBtn.addEventListener('click', () => goToStep(currentStep + 1));
+
+    // ----- Arabic Text Direction Toggle -----
+    const integrasiTextarea = document.getElementById('integrasiKeislaman');
+    const toggleArabicDirBtn = document.getElementById('toggleArabicDir');
+    const arabicDirLabel = document.getElementById('arabicDirLabel');
+    const dirModes = [
+      { dir: 'auto', label: 'Text Direction: Auto (LTR/RTL)', cls: '' },
+      { dir: 'rtl', label: 'Text Direction: Right-to-Left (RTL)', cls: 'font-arabic text-base' },
+      { dir: 'ltr', label: 'Text Direction: Left-to-Right (LTR)', cls: '' }
+    ];
+    let dirIndex = 0;
+    toggleArabicDirBtn.addEventListener('click', () => {
+      dirIndex = (dirIndex + 1) % dirModes.length;
+      const mode = dirModes[dirIndex];
+      integrasiTextarea.setAttribute('dir', mode.dir);
+      arabicDirLabel.textContent = mode.label;
+      integrasiTextarea.classList.toggle('font-arabic', mode.dir === 'rtl');
+      integrasiTextarea.classList.toggle('text-base', mode.dir === 'rtl');
+    });
+
+    // ----- Strategy "Other" Dynamic Input -----
+    const strategiLainnyaCheck = document.getElementById('strategiLainnyaCheck');
+    const strategiLainnyaWrap = document.getElementById('strategiLainnyaWrap');
+    strategiLainnyaCheck.addEventListener('change', () => {
+      strategiLainnyaWrap.classList.toggle('hidden', !strategiLainnyaCheck.checked);
+    });
+
+    // ----- Reset Form Modal -----
+    document.getElementById('resetTriggerBtn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      rpmForm.reset();
+      strategiLainnyaWrap.classList.add('hidden');
+      dirIndex = 0;
+      integrasiTextarea.setAttribute('dir', 'auto');
+      arabicDirLabel.textContent = dirModes[0].label;
+      resetModal.classList.add('hidden');
+      goToStep(0);
+      showToast('Form has been reset successfully.', 'info');
+    });
+
+    // ----- Collect Form Data -----
+    function collectFormData() {
+      const getChecked = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+      const strategiList = getChecked('strategi').filter(s => s !== 'Other');
+      const lainnyaText = document.getElementById('strategiLainnyaText').value.trim();
+      if (strategiLainnyaCheck.checked && lainnyaText) {
+        strategiList.push(lainnyaText);
+      }
+
+      return {
+        identity: {
+          teacherName: document.getElementById('namaGuru').value.trim(),
+          schoolName: document.getElementById('namaSekolah').value.trim(),
+          teachingUnit: document.getElementById('unitMengajar').value,
+          phase: document.getElementById('fase').value,
+          grade: document.getElementById('kelas').value,
+          subject: document.getElementById('mataPelajaran').value.trim(),
+          timeAllocation: document.getElementById('alokasiWaktu').value.trim(),
+          principalName: document.getElementById('namaKepsek').value.trim(),
+        },
+        alJannahCharacteristics: {
+          vision: 'Realizing leaders with Islamic character, a love for nature, and excellence in science.',
+          mission: [
+            'Make the Al-Qur\'an and As-Sunnah the primary guidance in every learning process.',
+            'Cultivate Islamic, nature-loving, and scientific character reflected in the daily behavior of students, teachers, and the entire Al-Jannah school community.',
+            'Utilize nature as a source of learning.',
+            'Instill leadership attitudes and skills across various activities.',
+            'Develop science and technological creativity to improve the quality of life.'
+          ],
+          islamicIntegration: document.getElementById('integrasiKeislaman').value.trim(),
+          iasCharacters: getChecked('karakterIAS')
+        },
+        identification: {
+          students: document.getElementById('identifikasiMurid').value.trim(),
+          subject: document.getElementById('identifikasiMapel').value.trim(),
+          graduateProfileDimensions: getChecked('dimensiProfil')
+        },
+        learningDesign: {
+          learningOutcomes: document.getElementById('capaianPembelajaran').value.trim(),
+          crossDisciplinaryIntegration: document.getElementById('lintasDisiplin').value.trim(),
+          learningObjectives: document.getElementById('tujuanPembelajaran').value.trim(),
+          learningTopic: document.getElementById('topikPembelajaran').value.trim(),
+          deepLearningPrinciples: getChecked('prinsipDL'),
+          learningStrategies: strategiList,
+          learningPartnerships: document.getElementById('kemitraan').value.trim(),
+          learningEnvironment: document.getElementById('lingkungan').value.trim(),
+          digitalUtilization: document.getElementById('digital').value.trim()
+        },
+        learningExperiences: {
+          openingActivity: document.getElementById('kegiatanAwal').value.trim(),
+          understanding: document.getElementById('intiMemahami').value.trim(),
+          applying: document.getElementById('intiMengaplikasikan').value.trim(),
+          reflecting: document.getElementById('intiMerefleksi').value.trim(),
+          closingActivity: document.getElementById('kegiatanPenutup').value.trim()
+        },
+        learningAssessment: {
+          initialAssessment: document.getElementById('asesmenAwal').value.trim(),
+          processAssessment: document.getElementById('asesmenProses').value.trim(),
+          finalAssessment: document.getElementById('asesmenAkhir').value.trim()
+        }
+      };
+    }
+
+    // ----- Validate Required Fields -----
+    function validateForm(data) {
+      const missing = [];
+      if (!data.identity.teacherName) missing.push('Teacher Name');
+      if (!data.identity.schoolName) missing.push('School Name');
+      if (!data.identity.subject) missing.push('Subject');
+
+      if (missing.length > 0) {
+        goToStep(0);
+        showToast(`Please complete the required fields: ${missing.join(', ')}.`, 'warning');
+        return false;
+      }
+      return true;
+    }
+
+    // ----- Call Gemini API with Exponential Backoff -----
+    async function callGeminiAPI(data) {
+      const apiKey = ""; // Canvas runtime automatically injects API key
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are a Senior Educational Specialist and Deep Learning Curriculum Planner.
+Your task is to generate a complete, systematic, practical, and professional "DEEP LEARNING LESSON PLAN" document in clean HTML format (without <html>, <head>, <body> tags, and without markdown code fences like \`\`\`html).
+
+MANDATORY REQUIREMENTS:
+1. Write the ENTIRE generated Lesson Plan document in clear, standard, professional English (preserving any Arabic text exactly as provided).
+2. Incorporate ALL information supplied by the teacher without omitting important details.
+3. DO NOT fabricate or alter the substance of the teacher's Learning Outcomes. If left empty, write "[To Be Completed]".
+4. DO NOT invent missing school, teacher, or principal names. Write "[To Be Completed]" if empty.
+5. Expand the Learning Experiences (Opening Activity, Core Activity: Understanding, Applying, Reflecting, Closing Activity) and Learning Assessment (Initial Assessment, Process Assessment, Final Assessment) so they are concrete, actionable, realistic, and aligned with the specified phase, grade, subject, and topic.
+6. Meaningfully integrate the selected IAS Characters, Graduate Profile Dimensions, Deep Learning Principles (Mindful, Meaningful, Joyful), and Learning Strategies into the classroom activities.
+7. If the teacher provides Islamic Integration text containing Arabic script, preserve the Arabic script exactly and wrap it inside <div class="arabic-block" dir="rtl">...</div>.
+8. Follow this exact HTML structure so the A4 document preview and exports render cleanly:
+   - <h1>DEEP LEARNING LESSON PLAN</h1>
+   - <p class="doc-subtitle">...</p> (e.g., School Name • Subject • Phase / Grade)
+   - <h2>A. IDENTITY</h2> followed by <table class="info-table"> with rows <tr><td class="label-col">Label</td><td>Value</td></tr> for Teacher Name, School Name, Teaching Unit, Phase, Grade, Subject, and Time Allocation.
+   - <h2>B. AL-JANNAH CHARACTERISTICS</h2> (School Vision, School Mission in <ol>, Islamic Integration, and selected IAS Characters).
+   - <h2>C. IDENTIFICATION</h2> (Students, Subject covering Understanding, Application, and Character, and selected Graduate Profile Dimensions).
+   - <h2>D. LEARNING DESIGN</h2> (Learning Outcomes, Cross-Disciplinary Integration, Learning Objectives, Learning Topic, Deep Learning Principles, Learning Strategies, Learning Partnerships, Learning Environment, Digital Utilization).
+   - <h2>E. LEARNING EXPERIENCES</h2> (<h3>1. Opening Activity</h3>, <h3>2. Core Activity</h3> with subheadings A. Understanding, B. Applying, C. Reflecting, and <h3>3. Closing Activity</h3>).
+   - <h2>F. LEARNING ASSESSMENT</h2> (<h3>1. Initial Assessment</h3>, <h3>2. Process Assessment</h3>, <h3>3. Final Assessment</h3>).
+   - Signature block at the bottom:
+     <p style="margin-top:24px; text-align:center;">Acknowledged by,</p>
+     <table class="signature-table">
+       <tr>
+         <td>Principal<br/><br/><br/><br/><strong>[Principal Name or [To Be Completed]]</strong></td>
+         <td>Subject Teacher<br/><br/><br/><br/><strong>[Teacher Name]</strong></td>
+       </tr>
+     </table>`;
+
+      const userQuery = `Generate a complete Deep Learning Lesson Plan based on the following form data:\n\n${JSON.stringify(data, null, 2)}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      const delays = [1000, 2000, 4000];
+      let lastError;
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const result = await response.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Empty AI response.');
+          // Clean markdown code fences if the model happens to include them
+          return text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+      throw lastError;
+    }
+
+    // ----- Generate Lesson Plan Handler -----
+    async function handleGenerateRPM() {
+      const data = collectFormData();
+      if (!validateForm(data)) return;
+
+      loadingOverlay.classList.remove('hidden');
+      try {
+        const htmlContent = await callGeminiAPI(data);
+        rpmDocument.innerHTML = htmlContent;
+        isEditing = false;
+        rpmDocument.setAttribute('contenteditable', 'false');
+        rpmDocument.classList.remove('editing-active');
+        document.getElementById('toggleEditLabel').textContent = 'Edit Lesson Plan';
+
+        formView.classList.add('hidden');
+        previewView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Lesson Plan successfully generated with AI!', 'success');
+      } catch (err) {
+        console.error('Error generating lesson plan:', err);
+        showToast('Failed to generate the Lesson Plan with AI. Please check your connection and try again.', 'error');
+      } finally {
+        loadingOverlay.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', handleGenerateRPM);
+    document.getElementById('regenerateBtn').addEventListener('click', handleGenerateRPM);
+
+    // ----- Preview Controls -----
+    document.getElementById('backToFormBtn').addEventListener('click', () => {
+      previewView.classList.add('hidden');
+      formView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('toggleEditBtn').addEventListener('click', () => {
+      isEditing = !isEditing;
+      rpmDocument.setAttribute('contenteditable', isEditing ? 'true' : 'false');
+      rpmDocument.classList.toggle('editing-active', isEditing);
+      document.getElementById('toggleEditLabel').textContent = isEditing ? 'Save Changes' : 'Edit Lesson Plan';
+      if (isEditing) {
+        rpmDocument.focus();
+        showToast('Edit mode enabled. You can directly edit the document text.', 'info');
+      } else {
+        showToast('Lesson Plan changes saved.', 'success');
+      }
+    });
+
+    // ----- Export to PDF (A4, html2pdf.js) -----
+    document.getElementById('downloadPdfBtn').addEventListener('click', async () => {
+      if (isEditing) {
+        isEditing = false;
+        rpmDocument.setAttribute('contenteditable', 'false');
+        rpmDocument.classList.remove('editing-active');
+        document.getElementById('toggleEditLabel').textContent = 'Edit Lesson Plan';
+      }
+      const subject = (document.getElementById('mataPelajaran').value.trim() || 'Lesson_Plan').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filename = `Lesson_Plan_${subject}.pdf`;
+
+      const opt = {
+        margin: [12, 12, 14, 12],
+        filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+
+      try {
+        showToast('Preparing A4 PDF file...', 'info');
+        await html2pdf().set(opt).from(rpmDocument).save();
+        showToast(`${filename} downloaded successfully.`, 'success');
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast('Failed to export PDF. Please try again.', 'error');
+      }
+    });
+
+    // ----- Export to Real Microsoft Word (.docx) using docx.js -----
+    document.getElementById('downloadDocxBtn').addEventListener('click', async () => {
+      if (!window.docx) {
+        showToast('Word (.docx) library failed to load. Please check your internet connection.', 'error');
+        return;
+      }
+      if (isEditing) {
+        isEditing = false;
+        rpmDocument.setAttribute('contenteditable', 'false');
+        rpmDocument.classList.remove('editing-active');
+        document.getElementById('toggleEditLabel').textContent = 'Edit Lesson Plan';
+      }
+
+      try {
+        showToast('Preparing Word (.docx) file...', 'info');
+        const {
+          Document, Packer, Paragraph, TextRun, HeadingLevel,
+          AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle
+        } = window.docx;
+
+        const children = [];
+        const hasArabic = (str) => /[\u0600-\u06FF]/.test(str);
+
+        const parseInlineRuns = (el) => {
+          const runs = [];
+          el.childNodes.forEach(node => {
+            if (node.nodeType === Node.TEXT_NODE) {
+              const txt = node.textContent;
+              if (txt) {
+                runs.push(new TextRun({
+                  text: txt,
+                  font: hasArabic(txt) ? 'Amiri' : 'Inter',
+                  rightToLeft: hasArabic(txt),
+                  size: hasArabic(txt) ? 26 : 21
+                }));
+              }
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+              const tag = node.tagName.toLowerCase();
+              if (tag === 'br') {
+                runs.push(new TextRun({ break: 1 }));
+              } else {
+                const txt = node.textContent || '';
+                runs.push(new TextRun({
+                  text: txt,
+                  bold: tag === 'strong' || tag === 'b',
+                  italics: tag === 'em' || tag === 'i',
+                  font: hasArabic(txt) ? 'Amiri' : 'Inter',
+                  rightToLeft: hasArabic(txt),
+                  size: hasArabic(txt) ? 26 : 21
+                }));
+              }
+            }
+          });
+          return runs.length ? runs : [new TextRun({ text: el.textContent || '', font: 'Inter', size: 21 })];
+        };
+
+        const processElement = (el) => {
+          const tag = el.tagName ? el.tagName.toLowerCase() : '';
+          if (tag === 'h1') {
+            children.push(new Paragraph({
+              text: el.textContent.trim(),
+              heading: HeadingLevel.TITLE,
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 100 }
+            }));
+          } else if (tag === 'h2') {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: el.textContent.trim(), bold: true, color: '065F46', size: 24, font: 'Inter' })],
+              heading: HeadingLevel.HEADING_2,
+              spacing: { before: 240, after: 100 }
+            }));
+          } else if (tag === 'h3') {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: el.textContent.trim(), bold: true, color: '1E293B', size: 22, font: 'Inter' })],
+              heading: HeadingLevel.HEADING_3,
+              spacing: { before: 160, after: 60 }
+            }));
+          } else if (tag === 'div' && el.classList.contains('arabic-block')) {
+            children.push(new Paragraph({
+              bidirectional: true,
+              alignment: AlignmentType.RIGHT,
+              children: [new TextRun({ text: el.textContent.trim(), font: 'Amiri', rightToLeft: true, size: 28 })],
+              spacing: { before: 100, after: 100 }
+            }));
+          } else if (tag === 'p') {
+            const isSubtitle = el.classList.contains('doc-subtitle');
+            const isCenter = isSubtitle || (el.getAttribute('style') || '').includes('center');
+            const text = el.textContent.trim();
+            children.push(new Paragraph({
+              alignment: isCenter ? AlignmentType.CENTER : (hasArabic(text) ? AlignmentType.RIGHT : AlignmentType.LEFT),
+              bidirectional: hasArabic(text),
+              children: parseInlineRuns(el),
+              spacing: { after: isSubtitle ? 200 : 100 }
+            }));
+          } else if (tag === 'ul' || tag === 'ol') {
+            const isOrdered = tag === 'ol';
+            Array.from(el.children).forEach((li, idx) => {
+              const prefix = isOrdered ? `${idx + 1}. ` : '• ';
+              children.push(new Paragraph({
+                children: [
+                  new TextRun({ text: prefix, bold: isOrdered, font: 'Inter', size: 21 }),
+                  ...parseInlineRuns(li)
+                ],
+                indent: { left: 360 },
+                spacing: { after: 60 }
+              }));
+            });
+          } else if (tag === 'table') {
+            const isSigTable = el.classList.contains('signature-table');
+            const rows = Array.from(el.querySelectorAll('tr')).map(tr => {
+              const cells = Array.from(tr.querySelectorAll('td, th')).map((cell, cIdx) => {
+                const cellParagraphs = [];
+                const htmlParts = cell.innerHTML.split(/<br\s*\/?>/i);
+                htmlParts.forEach(part => {
+                  const temp = document.createElement('div');
+                  temp.innerHTML = part;
+                  cellParagraphs.push(new Paragraph({
+                    alignment: isSigTable ? AlignmentType.CENTER : AlignmentType.LEFT,
+                    children: parseInlineRuns(temp),
+                    spacing: { after: 40 }
+                  }));
+                });
+                return new TableCell({
+                  children: cellParagraphs,
+                  width: { size: isSigTable ? 50 : (cIdx === 0 ? 32 : 68), type: WidthType.PERCENTAGE },
+                  borders: isSigTable ? {
+                    top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                    bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                    left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                    right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+                  } : undefined
+                });
+              });
+              return new TableRow({ children: cells });
+            });
+            children.push(new Table({
+              rows,
+              width: { size: 100, type: WidthType.PERCENTAGE }
+            }));
+          } else if (tag === 'div' || tag === 'section') {
+            Array.from(el.children).forEach(processElement);
+          }
+        };
+
+        Array.from(rpmDocument.children).forEach(processElement);
+
+        const doc = new Document({
+          sections: [{
+            properties: {
+              page: {
+                margin: { top: 1000, right: 1000, bottom: 1000, left: 1000 }
+              }
+            },
+            children
+          }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const url = URL.createObjectURL(blob);
+        const subject = (document.getElementById('mataPelajaran').value.trim() || 'Lesson_Plan').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const filename = `Lesson_Plan_${subject}.docx`;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`${filename} downloaded successfully.`, 'success');
+      } catch (err) {
+        console.error('DOCX export error:', err);
+        showToast('Failed to export Word (.docx) file. Please try again.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
